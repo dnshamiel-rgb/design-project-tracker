@@ -72,15 +72,24 @@
    // Retrying under another signed-in user must not replay the previous user's draft.
    if((getCurrentUser()||"Unknown")!==batch.who)throw Error("Your sign-in changed. Reopen the task before saving.");
    const ref=db.collection("trackerData").doc("tasks");
-   const saved=await db.runTransaction(async tx=>{
+   const result=await db.runTransaction(async tx=>{
     const snap=await tx.get(ref);
     const list=snap.exists?snap.data().list||[]:[];
     const next=merge(list,batch.changes,batch.who,new Date().toISOString());
-    tx.set(ref,{list:next},{merge:true});return next;
+    // Calculate inside the transaction, but celebrate only after it commits.
+    // A retry or a task already completed on another device is not a new completion.
+    const completed=batch.changes.filter(change=>
+     change.old && change.old.status!=="Done" && change.next?.status==="Done" &&
+     list.some(task=>String(task.id)===change.id && task.status!=="Done")
+    ).map(change=>({id:change.next.id,name:change.next.name}));
+    tx.set(ref,{list:next},{merge:true});return {list:next,completed};
    });
-   baseline=clone(saved);
+   baseline=clone(result.list);
    pending=null;
    status("saved","Saved to server");
+   if(result.completed.length && (getCurrentUser()||"Unknown")===batch.who){
+    window.dispatchEvent(new CustomEvent("tracker-tasks-completed",{detail:result.completed}));
+   }
    return true;
   }catch(error){status("failed","Save failed — "+error.message);return false;}
   finally{busy=false;}

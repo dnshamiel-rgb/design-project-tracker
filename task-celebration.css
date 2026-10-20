@@ -1,0 +1,159 @@
+/* Brief, non-blocking feedback for a task completion confirmed by the server. */
+.task-celebration {
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+}
+
+.task-celebration::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, #f5f7ffb8 0%, #f5f7ff38 48%, transparent 75%);
+    animation: celebration-wash 2200ms ease both;
+}
+
+.task-celebration-card {
+    position: relative;
+    width: min(640px, 100%);
+    box-sizing: border-box;
+    padding: clamp(24px, 4vw, 42px) clamp(20px, 4vw, 40px);
+    border: 1px solid #fff;
+    border-radius: 28px;
+    background: linear-gradient(150deg, #fffffffa, #f7f6fffa 65%, #fff9edfa);
+    box-shadow: 0 24px 90px #394b8130, 0 4px 16px #394b8110;
+    text-align: center;
+    animation: celebration-card 2200ms both;
+}
+
+.task-celebration-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 15px;
+    padding: 7px 12px;
+    border: 1px solid #bbf0d0;
+    border-radius: 999px;
+    background: #edfcf3;
+    color: #158044;
+    font-size: 11px;
+    font-weight: 750;
+    line-height: 1.3;
+    letter-spacing: .15em;
+}
+
+.task-celebration-eyebrow svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.task-celebration-title {
+    margin: 0;
+    color: #5040dc;
+    font-size: clamp(36px, 10vw, 88px);
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: -.055em;
+}
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+    .task-celebration-title {
+        background: linear-gradient(100deg, #2563eb 15%, #7542e5 74%, #9c4ed5);
+        background-clip: text;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+}
+
+.task-celebration-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    margin: 17px auto 0;
+    max-width: 480px;
+    color: #25324a;
+    font-size: clamp(15px, 2.8vw, 20px);
+    font-weight: 650;
+    line-height: 1.45;
+}
+
+.task-celebration-tagline {
+    margin: 12px 0 0;
+    color: #7d6534;
+    font-size: clamp(12px, 2vw, 14px);
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.task-celebration-confetti {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.task-celebration-announcement {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+.kanban-column.task-completion-glow {
+    animation: task-completion-glow 1100ms ease-out;
+}
+
+.kanban-card.task-completion-bounce {
+    animation: task-completion-bounce 550ms ease-out;
+}
+
+@keyframes celebration-card {
+    0% { opacity: 0; transform: translateY(24px) scale(.88); animation-timing-function: cubic-bezier(.2, .75, .25, 1); }
+    15% { opacity: 1; transform: translateY(-3px) scale(1.025); }
+    24%, 80% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-12px) scale(.98); }
+}
+
+@keyframes celebration-wash {
+    0%, 100% { opacity: 0; }
+    15%, 80% { opacity: 1; }
+}
+
+@keyframes task-completion-glow {
+    0%, 100% { box-shadow: inset 0 3px 0 var(--kanban-accent); }
+    30% { box-shadow: inset 0 3px 0 #22c55e, inset 0 0 0 2px #4ade8080, inset 0 0 32px #4ade8028; }
+}
+
+@keyframes task-completion-bounce {
+    0%, 100% { transform: translateY(0) scale(1); }
+    40% { transform: translateY(-5px) scale(1.015); }
+    72% { transform: translateY(1px) scale(.995); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .task-celebration::before,
+    .task-celebration-card,
+    .kanban-column.task-completion-glow,
+    .kanban-card.task-completion-bounce {
+        animation: none;
+    }
+    .task-celebration-confetti { display: none; }
+}
