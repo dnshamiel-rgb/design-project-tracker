@@ -1,0 +1,148 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================
+    // PROJECT USERS — 5 members + lecturer
+    // Must match the members / LECTURER emails in app.js
+    // =========================================================
+
+    function isProjectUser() {
+      return request.auth != null
+        && request.auth.token.email in [
+          "2023305361@student.uitm.edu.my",
+          "2023126973@student.uitm.edu.my",
+          "2024901861@student.uitm.edu.my",
+          "2023189595@student.uitm.edu.my",
+          "2022496438@student.uitm.edu.my",
+          "meorhafiz7767@uitm.edu.my"
+        ];
+    }
+
+
+    // =========================================================
+    // EXISTING DESIGN PROJECT TRACKER
+    // =========================================================
+    match /trackerData/{docId} {
+      allow read: if isProjectUser();
+      // aiInsight is written only by the generateAiInsight Cloud Function
+      // (Admin SDK bypasses rules), so clients cannot edit it or reset its quota.
+      allow write: if isProjectUser() && docId != "aiInsight";
+    }
+
+    match /trackerData/{docId}/{rest=**} {
+      allow read, write: if isProjectUser();
+    }
+
+    // Server-only collections (momAiLimits, workloadLimits,
+    // workloadCheckins, workloadPrivate) have no rules here,
+    // so all client access is denied by default.
+
+
+    // =========================================================
+    // BRAINSTORM V1
+    // Only the 5 project members
+    // Lecturer / Supervisor is blocked
+    // =========================================================
+
+    function isBrainstormTeam() {
+      return request.auth != null
+        && request.auth.token.email in [
+          "2023305361@student.uitm.edu.my",
+          "2023126973@student.uitm.edu.my",
+          "2024901861@student.uitm.edu.my",
+          "2023189595@student.uitm.edu.my",
+          "2022496438@student.uitm.edu.my"
+        ];
+    }
+
+
+    function canAccessBrainstormRoom(roomId) {
+      let room =
+        get(
+          /databases/$(database)/documents/brainstormRooms/$(roomId)
+        ).data;
+
+      return isBrainstormTeam()
+        && (
+          room.type == "team"
+          ||
+          request.auth.token.email in room.participantEmails
+        );
+    }
+
+
+    // =========================================================
+    // BRAINSTORM ROOMS
+    // =========================================================
+
+    match /brainstormRooms/{roomId} {
+
+      allow read: if isBrainstormTeam()
+        && (
+          resource.data.type == "team"
+          ||
+          request.auth.token.email in resource.data.participantEmails
+        );
+
+
+      allow create: if isBrainstormTeam()
+        && request.resource.data.participantEmails is list
+        && request.auth.token.email
+             in request.resource.data.participantEmails;
+
+
+      allow update: if isBrainstormTeam()
+        && (
+          resource.data.type == "team"
+          ||
+          request.auth.token.email in resource.data.participantEmails
+        )
+        && request.resource.data.type
+             == resource.data.type
+        && request.resource.data.participantEmails
+             == resource.data.participantEmails
+        && request.resource.data.participantNames
+             == resource.data.participantNames;
+
+
+      // Chat rooms cannot be deleted
+      allow delete: if false;
+
+
+      // =======================================================
+      // MESSAGES
+      // =======================================================
+
+      match /messages/{messageId} {
+
+        allow read:
+          if canAccessBrainstormRoom(roomId);
+
+
+        allow create:
+          if canAccessBrainstormRoom(roomId)
+          && request.resource.data.senderEmail
+               == request.auth.token.email;
+
+
+        // Only reactions / pin / decision can be modified
+        // Original message text & sender cannot be rewritten
+        allow update:
+          if canAccessBrainstormRoom(roomId)
+          && request.resource.data
+               .diff(resource.data)
+               .affectedKeys()
+               .hasOnly([
+                 "reactions",
+                 "pinned",
+                 "decision"
+               ]);
+
+
+        allow delete: if false;
+      }
+    }
+  }
+}
