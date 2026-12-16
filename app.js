@@ -2599,7 +2599,7 @@ function renderLeaderHub() {
 // ============================================================
 //
 // Cloud Function `generateAiInsight` does the actual work (calls
-// Claude, enforces leader-only + once-a-week rate limit
+// Claude, enforces leader-only + 3-per-7-days rate limit
 // server-side). This client code just gathers a compact snapshot,
 // calls the function, and renders whatever is in Firestore.
 // ============================================================
@@ -2820,6 +2820,37 @@ function renderAiInsightCard() {
 }
 
 
+// Mirrors the server limit in generateAiInsight (3 per rolling 7 days).
+// Display only — the Cloud Function is what actually enforces it.
+const AI_INSIGHT_MAX_PER_WINDOW = 3;
+
+const AI_INSIGHT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+
+function getAiInsightUsesLeft() {
+
+    if (!aiInsight) return AI_INSIGHT_MAX_PER_WINDOW;
+
+    const raw = Array.isArray(aiInsight.recentGenerations)
+        ? aiInsight.recentGenerations
+        : (aiInsight.generatedAt ? [aiInsight.generatedAt] : []);
+
+    const now = Date.now();
+
+    const used = raw
+        .map(value => {
+            if (value && typeof value.toMillis === "function") return value.toMillis();
+            if (value && typeof value.toDate === "function") return value.toDate().getTime();
+            return new Date(value).getTime();
+        })
+        .filter(ms => Number.isFinite(ms) && now - ms < AI_INSIGHT_WINDOW_MS)
+        .length;
+
+    return Math.max(0, AI_INSIGHT_MAX_PER_WINDOW - used);
+
+}
+
+
 function renderAdminAiInsightPanel() {
 
     const container = getElement("aiInsightAdminPanel");
@@ -2848,8 +2879,11 @@ function renderAdminAiInsightPanel() {
 
         else if (aiInsight && aiInsight.generatedAt) {
 
+            const usesLeft = getAiInsightUsesLeft();
+
             statusEl.textContent =
-                `AI-generated report last requested by ${aiInsight.generatedBy || "Group Leader"} on ${formatAiInsightTimestamp(aiInsight.generatedAt)}. Can be regenerated once a week.`;
+                `AI-generated report last requested by ${aiInsight.generatedBy || "Group Leader"} on ${formatAiInsightTimestamp(aiInsight.generatedAt)}. ` +
+                `${usesLeft}/${AI_INSIGHT_MAX_PER_WINDOW} generations left in the last 7 days.`;
 
         }
 
