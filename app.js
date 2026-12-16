@@ -2770,6 +2770,19 @@ function formatAiInsightTimestamp(value) {
 }
 
 
+// Escape text before putting it into innerHTML (AI output, names).
+function escapeAiInsightHtml(value) {
+
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+
+}
+
+
 function renderAiInsightCard() {
 
     const container = getElement("aiInsightCard");
@@ -2788,32 +2801,35 @@ function renderAiInsightCard() {
 
     container.classList.remove("hidden");
 
+    // AI output can echo member-written task names, so never treat it as HTML.
+    const esc = escapeAiInsightHtml;
+
     container.innerHTML = `
 
         <div class="ai-insight-header">
             <span class="ai-insight-icon">🪄</span>
             <div>
-                <div class="ai-insight-title">${aiInsight.title || "AI Insight"}</div>
+                <div class="ai-insight-title">${esc(aiInsight.title || "AI Insight")}</div>
                 <div class="ai-insight-meta">
                     <span class="ai-insight-badge">🤖 AI-Generated</span>
-                    · Requested by ${aiInsight.generatedBy || "Group Leader"} · ${formatAiInsightTimestamp(aiInsight.generatedAt)}
+                    · Requested by ${esc(aiInsight.generatedBy || "Group Leader")} · ${esc(formatAiInsightTimestamp(aiInsight.generatedAt))}
                 </div>
             </div>
         </div>
 
-        ${aiInsight.summary ? `<p class="ai-insight-summary">${aiInsight.summary}</p>` : ""}
+        ${aiInsight.summary ? `<p class="ai-insight-summary">${esc(aiInsight.summary)}</p>` : ""}
 
         <div class="ai-insight-rows">
 
-            ${aiInsight.risk ? `<div class="ai-insight-row ai-insight-risk">${aiInsight.risk}</div>` : ""}
+            ${aiInsight.risk ? `<div class="ai-insight-row ai-insight-risk">${esc(aiInsight.risk)}</div>` : ""}
 
-            ${aiInsight.workload ? `<div class="ai-insight-row">${aiInsight.workload}</div>` : ""}
+            ${aiInsight.workload ? `<div class="ai-insight-row">${esc(aiInsight.workload)}</div>` : ""}
 
-            ${aiInsight.praise ? `<div class="ai-insight-row ai-insight-praise">${aiInsight.praise}</div>` : ""}
+            ${aiInsight.praise ? `<div class="ai-insight-row ai-insight-praise">${esc(aiInsight.praise)}</div>` : ""}
 
         </div>
 
-        ${aiInsight.action ? `<div class="ai-insight-action"><strong>👉 Cadangan:</strong> ${aiInsight.action}</div>` : ""}
+        ${aiInsight.action ? `<div class="ai-insight-action"><strong>👉 Cadangan:</strong> ${esc(aiInsight.action)}</div>` : ""}
 
     `;
 
