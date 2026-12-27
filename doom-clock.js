@@ -1,4 +1,4 @@
-/* Jam seram: kiraan detik di atas Dashboard, dibaca dari acara Calendar.
+/* Jam seram: kiraan detik di atas My Day dan Dashboard, dibaca dari acara Calendar.
    Official submission       -> tema SV (3 hari terakhir)
    Presentation / assessment -> tema penonton (24 jam terakhir)
    Internal target           -> monitor nadi (24 jam terakhir)
@@ -205,19 +205,19 @@ function when(e){const [h,m]=(e.time||"23:59").split(":").map(Number),d=e.date.s
 
 const style=document.createElement("style");
 style.textContent=`#doomClock{margin:0 0 24px}#doomClock[hidden]{display:none}#doomClock canvas{display:block;width:100%;border-radius:20px}
-#doomClock .dc-mini{display:none}#doomClock .dc-foot{display:flex;justify-content:flex-end;gap:16px;align-items:center;margin-top:6px;font-size:12px;color:#64748b}
+#doomClock.dc-closed canvas,#doomClock.dc-closed .dc-mini{display:none!important}#doomClock .dc-mini{display:none}#doomClock .dc-foot{display:flex;justify-content:flex-end;gap:16px;align-items:center;margin-top:6px;font-size:12px;color:#64748b}
 #doomClock button{font:inherit;color:inherit;background:none;border:0;padding:6px 0;text-decoration:underline;cursor:pointer}
 @media(max-width:700px){#doomClock canvas{display:none}#doomClock .dc-mini{display:block;background:#0a0505;color:#e9e1d8;border-radius:16px;padding:18px;font-size:14px}#doomClock .dc-mini b{display:block;font:400 17vw/1.15 Anton,Impact,sans-serif;color:#e3170a}}`;
 document.head.append(style);
 const box=document.createElement("div");box.id="doomClock";box.hidden=true;
 box.innerHTML='<canvas width="1812" height="404" role="img"></canvas><div class="dc-mini"><span></span><b></b></div><div class="dc-foot"><span></span><button type="button">Tutup sampai babak seterusnya</button></div>';
 const cv=box.querySelector("canvas"),mini=box.querySelector(".dc-mini"),note=box.querySelector(".dc-foot span"),btn=box.querySelector("button");
-const cards=document.querySelector("#dashboard .cards");if(!cards)return;cards.before(box);
+const homes=["myday","dashboard"].map(i=>document.getElementById(i)).filter(Boolean);if(!homes.length)return;homes[0].before(box);
 
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
 const allowed=()=>{try{return !!auth?.currentUser&&!!getCurrentUser()&&!isLecturer()}catch{return false}};  // jika ragu, jangan papar
 let demo=new URLSearchParams(location.search).get("doom"),demoAt=0;if(!Object.hasOwn(PLAN,demo||""))demo=null;
-let now_=null,cur="",cut=-9,fontsReady=false,loading=false,last=0;
+let now_=null,cur="",cut=-9,closed=false,fontsReady=false,loading=false,last=0;
 function pick(){
  if(!allowed())return null;
  if(demo)return{id:"demo",title:"Contoh "+demo,category:demo,date:kl(Date.now()+864e5),time:"17:00",demo:true};
@@ -225,17 +225,19 @@ function pick(){
 function left(e,pl){if(!e.demo)return Math.max(0,(dueMs(e)-Date.now())/1000);
  demoAt=demoAt||performance.now();const x=(performance.now()-demoAt)/12e3,i=Math.min(pl.length-1,Math.floor(x)),lo=pl[i+1]?.[0]||0;return Math.max(0,mix(pl[i][0],lo,Math.min(1,x-i)))*3600}
 const phase=(pl,h)=>{let i=pl.length-1;while(i>0&&h>pl[i][0])i--;return i};
-function check(){now_=pick();if(!now_){box.hidden=true;return}
- const pl=PLAN[now_.category],i=phase(pl,left(now_,pl)/3600);box.hidden=store.get("doomClosed")===now_.id+":"+i;TITLE=now_.title;WHEN=when(now_);
- if(!loading&&!box.hidden){loading=true;Promise.allSettled(FONTS.map(([n,u,w,s])=>new FontFace(n,"url(https://cdn.jsdelivr.net/npm/@fontsource/"+u+")",{weight:w,style:s}).load().then(f=>document.fonts.add(f)))).then(()=>{pc={};fontsReady=true})}}
-function tickFrame(n){requestAnimationFrame(tickFrame);if(n-last<30||box.hidden||!now_||!fontsReady||!box.offsetParent)return;last=n;
+function check(){now_=pick();if(!now_||homes.every(s=>s.classList.contains("hidden"))){box.hidden=true;return}
+ const pl=PLAN[now_.category],i=phase(pl,left(now_,pl)/3600);closed=!now_.demo&&store.get("doomClosed")===now_.id+":"+i;TITLE=now_.title;WHEN=when(now_);box.hidden=false;box.classList.toggle("dc-closed",closed);
+ btn.textContent=closed?"Tunjuk semula jam: "+TITLE:"Tutup sampai babak seterusnya";if(closed)note.textContent="";
+ if(!loading&&!closed){loading=true;Promise.race([new Promise(ok=>setTimeout(ok,4000)),Promise.allSettled(FONTS.map(([n,u,w,s])=>new FontFace(n,"url(https://cdn.jsdelivr.net/npm/@fontsource/"+u+")",{weight:w,style:s}).load().then(f=>document.fonts.add(f))))]).then(()=>{pc={};fontsReady=true})}}
+function tickFrame(n){requestAnimationFrame(tickFrame);if(n-last<30||box.hidden||closed||!now_||!fontsReady||!box.offsetParent)return;last=n;
  const t=n/1000,pl=PLAN[now_.category],rem=left(now_,pl),h=rem/3600,i=phase(pl,h),lo=pl[i+1]?.[0]||0,k=cl((pl[i][0]-h)/(pl[i][0]-lo)),key=now_.id+":"+i;
  mini.firstChild.textContent=WHEN+" · "+TITLE;mini.lastChild.textContent=fmt(rem);
  if(key!==cur){if(cur)cut=t;cur=key;pc={};cv.setAttribute("aria-label","Kiraan detik: "+TITLE+", "+WHEN);note.textContent=pl[i][1]===chat?"Mesej dalam jam ini simulasi sahaja.":""}
  if(!cv.offsetParent)return;const r=cv.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
  const g=cv.getContext("2d"),a=t-cut;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;if(a<.75)pc={};pl[i][1](g,calm?3.4:t,rem,k);
  if(a<.75){g.fillStyle=`rgba(0,0,0,${a<.4?1:1-(a-.4)/.35})`;g.fillRect(0,0,W,H)}}
-btn.onclick=()=>{if(now_){const pl=PLAN[now_.category];store.set("doomClosed",now_.id+":"+phase(pl,left(now_,pl)/3600));demo=null}check()};
+btn.onclick=()=>{if(closed){store.set("doomClosed","");cur=""}else if(now_?.demo)demo=null;else if(now_){const pl=PLAN[now_.category];store.set("doomClosed",now_.id+":"+phase(pl,left(now_,pl)/3600))}check()};
 cv.onpointermove=e=>{const b=cv.getBoundingClientRect();mouse=[(e.clientX-b.left)*W/b.width,(e.clientY-b.top)*H/b.height]};cv.onpointerleave=()=>mouse=null;
+const seen=new MutationObserver(check);homes.forEach(s=>seen.observe(s,{attributes:true,attributeFilter:["class"]}));
 setInterval(check,1000);check();requestAnimationFrame(tickFrame);
 })();
