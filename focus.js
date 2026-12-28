@@ -97,7 +97,7 @@ function pop(x,n){if(x.more)return showSection("tasks");const o=$("pop"),t=x.t,w
  o.onclick=e=>{const k=e.target.dataset.a;if(!k)return;o.hidden=true;if(k==="open")window.openTaskDetails?.(t.id);else moveTaskToStatus(t.id,"Done")};o.querySelector("button").focus()}
 
 // ---------- state ----------
-let T0=0,M0=0,shot=0,pos=null,lv=2,ph=0,last=0,drawn=0,active=false,entered=false;
+let T0=0,M0=0,shot=0,pos=null,lv=4.4,ph=0,last=0,drawn=0,active=false,entered=false;
 const seq=()=>{let i=0;while(i<M.slots.length&&M.slots[i].ok)i++;return i};
 function goal(){if(M.over)return LEN;const k=seq();if(k<M.slots.length)return k?STOP.p[M.slots[k-1].at]:STOP.base;const r=M.stones.filter(s=>s.passed&&s.c<2).at(-1);return STOP.c[r?r.c:M.stones.some(s=>s.c===0)?0:1]}
 const share=()=>M.total?M.done/M.total:1;
@@ -159,6 +159,7 @@ function pose(p,t,i,dt){const e=calm?1:1-Math.exp(-dt*9);for(const a of ["r","l"
  p.q(".hd").setAttribute("transform",`translate(0 ${br}) rotate(${-p.lean*.4} 0 -240)`);
  const bl=!calm&&((t+i*1.7)%4.1)<.12;p.q(".ey").setAttribute("d",p.joy?"M-19 -262q6 -8 12 0M7 -262q6 -8 12 0":bl?"M-18 -264h10M8 -264h10":"M-13 -266v4M13 -266v4");
  const m=p.q(".mo");if(p.joy){m.setAttribute("d","M-12 -250Q0 -247 12 -250Q9 -235 0 -235Q-9 -235 -12 -250z");m.setAttribute("fill","#7a1d1a");m.removeAttribute("stroke")}else{m.setAttribute("d","M-8 -248q8 7 16 0");m.setAttribute("fill","none");m.setAttribute("stroke","#1d1a22");m.setAttribute("stroke-width","3.5");m.setAttribute("stroke-linecap","round")}}
+window.fxClimbers={WHO,make,pose}; // shared with login.js
 // flag
 const fo=document.createElement("canvas");fo.width=470;fo.height=190;
 function flagArt(){const c=fo.getContext("2d");c.fillStyle="#ff5a3c";c.fillRect(0,0,470,190);c.fillStyle="#fff";c.font="800 62px Archivo";c.textBaseline="alphabetic";c.letterSpacing="-2px";c.fillText("We made it",26,88);c.fillText("guys",26,148);c.fillStyle="#fff";c.font="600 21px Archivo";c.letterSpacing="0px";c.fillText("Design Project",290,146)}
