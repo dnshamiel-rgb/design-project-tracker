@@ -204,14 +204,17 @@ function when(e){const [h,m]=(e.time||"23:59").split(":").map(Number),d=e.date.s
  return (e.category==="assessment"?"":"Hantar ")+(e.category==="assessment"?day:day.replace(/^[HE]/,c=>c.toLowerCase()))+", "+((h+11)%12+1)+":"+pad(m)+" "+(h<12?"pagi":h<14?"tengah hari":h<19?"petang":"malam")}
 
 const style=document.createElement("style");
-style.textContent=`#doomClock{margin:0 0 24px}#doomClock[hidden]{display:none}#doomClock canvas{display:block;width:100%;border-radius:20px}
+style.textContent=`#doomClock{position:relative;margin:0 0 24px}#doomClock[hidden]{display:none}#doomClock canvas{display:block;width:100%;border-radius:20px}
 #doomClock.dc-closed canvas,#doomClock.dc-closed .dc-mini{display:none!important}#doomClock .dc-mini{display:none}#doomClock .dc-foot{display:flex;justify-content:flex-end;gap:16px;align-items:center;margin-top:6px;font-size:12px;color:#64748b}
 #doomClock button{font:inherit;color:inherit;background:none;border:0;padding:6px 0;text-decoration:underline;cursor:pointer}
+#doomClock .dc-x{position:absolute;top:-10px;right:-10px;width:32px;height:32px;padding:0;border-radius:50%;background:#fff;border:1px solid #cbd5e1;color:#334155;font:400 20px/1 system-ui,sans-serif;text-decoration:none}
+#doomClock .dc-x:hover{background:#0f172a;color:#fff}#doomClock button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+#doomClock.dc-closed .dc-x,#doomClock:not(.dc-closed) .dc-show{display:none}
 @media(max-width:700px){#doomClock canvas{display:none}#doomClock .dc-mini{display:block;background:#0a0505;color:#e9e1d8;border-radius:16px;padding:18px;font-size:14px}#doomClock .dc-mini b{display:block;font:400 17vw/1.15 Anton,Impact,sans-serif;color:#e3170a}}`;
 document.head.append(style);
 const box=document.createElement("div");box.id="doomClock";box.hidden=true;
-box.innerHTML='<canvas width="1812" height="404" role="img"></canvas><div class="dc-mini"><span></span><b></b></div><div class="dc-foot"><span></span><button type="button">Tutup sampai babak seterusnya</button></div>';
-const cv=box.querySelector("canvas"),mini=box.querySelector(".dc-mini"),note=box.querySelector(".dc-foot span"),btn=box.querySelector("button");
+box.innerHTML='<canvas width="1812" height="404" role="img"></canvas><div class="dc-mini"><span></span><b></b></div><button type="button" class="dc-x" aria-label="Sorok jam" title="Sorok jam">×</button><div class="dc-foot"><span></span><button type="button" class="dc-show">Tunjuk jam</button></div>';
+const cv=box.querySelector("canvas"),mini=box.querySelector(".dc-mini"),note=box.querySelector(".dc-foot span"),btnX=box.querySelector(".dc-x"),btnShow=box.querySelector(".dc-show");
 const homes=["myday","dashboard"].map(i=>document.getElementById(i)).filter(Boolean);if(!homes.length)return;homes[0].before(box);
 
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
@@ -227,7 +230,7 @@ function left(e,pl){if(!e.demo)return Math.max(0,(dueMs(e)-Date.now())/1000);
 const phase=(pl,h)=>{let i=pl.length-1;while(i>0&&h>pl[i][0])i--;return i};
 function check(){now_=pick();if(!now_||homes.every(s=>s.classList.contains("hidden"))){box.hidden=true;return}
  const pl=PLAN[now_.category],i=phase(pl,left(now_,pl)/3600);closed=!now_.demo&&store.get("doomClosed")===now_.id+":"+i;TITLE=now_.title;WHEN=when(now_);box.hidden=false;box.classList.toggle("dc-closed",closed);
- btn.textContent=closed?"Tunjuk semula jam: "+TITLE:"Tutup sampai babak seterusnya";if(closed)note.textContent="";
+ if(closed)note.textContent="";
  if(!loading&&!closed){loading=true;Promise.race([new Promise(ok=>setTimeout(ok,4000)),Promise.allSettled(FONTS.map(([n,u,w,s])=>new FontFace(n,"url(https://cdn.jsdelivr.net/npm/@fontsource/"+u+")",{weight:w,style:s}).load().then(f=>document.fonts.add(f))))]).then(()=>{pc={};fontsReady=true})}}
 function tickFrame(n){requestAnimationFrame(tickFrame);if(n-last<30||box.hidden||closed||!now_||!fontsReady||!box.offsetParent)return;last=n;
  const t=n/1000,pl=PLAN[now_.category],rem=left(now_,pl),h=rem/3600,i=phase(pl,h),lo=pl[i+1]?.[0]||0,k=cl((pl[i][0]-h)/(pl[i][0]-lo)),key=now_.id+":"+i;
@@ -236,7 +239,8 @@ function tickFrame(n){requestAnimationFrame(tickFrame);if(n-last<30||box.hidden|
  if(!cv.offsetParent)return;const r=cv.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
  const g=cv.getContext("2d"),a=t-cut;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;if(a<.75)pc={};pl[i][1](g,calm?3.4:t,rem,k);
  if(a<.75){g.fillStyle=`rgba(0,0,0,${a<.4?1:1-(a-.4)/.35})`;g.fillRect(0,0,W,H)}}
-btn.onclick=()=>{if(closed){store.set("doomClosed","");cur=""}else if(now_?.demo)demo=null;else if(now_){const pl=PLAN[now_.category];store.set("doomClosed",now_.id+":"+phase(pl,left(now_,pl)/3600))}check()};
+btnShow.onclick=()=>{store.set("doomClosed","");cur="";check()};
+btnX.onclick=()=>{if(now_?.demo)demo=null;else if(now_){const pl=PLAN[now_.category];store.set("doomClosed",now_.id+":"+phase(pl,left(now_,pl)/3600))}check()};
 cv.onpointermove=e=>{const b=cv.getBoundingClientRect();mouse=[(e.clientX-b.left)*W/b.width,(e.clientY-b.top)*H/b.height]};cv.onpointerleave=()=>mouse=null;
 const seen=new MutationObserver(check);homes.forEach(s=>seen.observe(s,{attributes:true,attributeFilter:["class"]}));
 setInterval(check,1000);check();requestAnimationFrame(tickFrame);
