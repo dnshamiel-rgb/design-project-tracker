@@ -1,8 +1,8 @@
 /* Presentation Kit: setup page in the tracker, plus the switch to the offline page in kit/.
-   Data: trackerData/presentationKit {slidesUrl, date, files:{slides,report,drawings:{url,name,at,by}}}. Hidden from the lecturer. */
+   Data: trackerData/presentationKit {slidesUrl, date, files:{slides,pfd,drawings:{url,name,at,by}}}. Hidden from the lecturer. */
 (() => {
 "use strict";
-const S=window.kitStore,DOC="presentationKit",DATE="2027-01-27",LEAD=7,NAMES={slides:["Slides PDF","Opens when Canva can't"],report:["Report PDF","The final report"],drawings:["Drawings PDF","PFD, P&ID and the rest, in one file"]};
+const S=window.kitStore,DOC="presentationKit",DATE="2027-01-27",LEAD=7,NAMES={slides:["Slides PDF","Opens when Canva can't"],pfd:["PFD & P&ID PDF","Both diagrams in one file"],drawings:["Drawings PDF","Equipment drawings and the rest, in one file"]};
 const sw=document.getElementById("fx-sw"),anchor=document.getElementById("gantt")||document.querySelector(".section");if(!S||!anchor)return;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const allowed=()=>{try{return !!auth?.currentUser&&!!getCurrentUser()&&!isLecturer()}catch{return false}},leader=()=>{try{return isGroupLeader()}catch{return false}},toast=(m,t)=>{try{showToast(m,t)}catch{}};
@@ -28,7 +28,7 @@ function draw(){if(sec.classList.contains("hidden"))return;if(!allowed())return;
  sec.innerHTML=`<h2>Presentation Kit</h2><p>${inWindow()?"The Kit is now the first screen for the team.":`The Kit becomes the first screen for the team on ${esc(from())}.`} Dr Meor doesn't see it.</p>
  ${L?`<label for="kt-u">Canva view link</label><div class="ki"><input id="kt-u" type="url" autocomplete="off" placeholder="https://www.canva.com/design/.../view" value="${esc(linkDraft??cfg?.slidesUrl??"")}"><button type="button" id="kt-s" class="p">Save link</button></div><p class="kh${bad?" bad":""}" role="status">${esc(hint||"Used by the Slides button and the QR. Test it in a private window before the day.")}</p>
  <label for="kt-d">Presentation date</label><div class="ki"><input id="kt-d" type="date" value="${esc(date())}"></div><p class="kh">The Kit appears 7 days before this date.</p>`:`<p>${cfg?.slidesUrl?"Canva link added.":"Canva link not added yet."} Only the group leader can change these files.</p>`}
- ${S.KEYS.map(k=>`<div class="kr"><div><b>${NAMES[k][0]}</b><span>${f[k]?`${esc(f[k].name)}, added ${esc(new Date(f[k].at).toLocaleDateString("en-GB",{day:"numeric",month:"short"}))}`:NAMES[k][1]}</span></div>${L?`<button type="button" data-up="${k}" ${busy?"disabled":""}>${busy.startsWith(k)?esc(busy.slice(k.length)):f[k]?"Replace":"Choose PDF"}</button>`:f[k]?"":"<span>Not added yet</span>"}</div>`).join("")}
+ ${S.KEYS.map(k=>`<div class="kr"><div><b>${esc(NAMES[k][0])}</b><span>${f[k]?`${esc(f[k].name)}, added ${esc(new Date(f[k].at).toLocaleDateString("en-GB",{day:"numeric",month:"short"}))}`:NAMES[k][1]}</span></div>${L?`<button type="button" data-up="${k}" ${busy?"disabled":""}>${busy.startsWith(k)?esc(busy.slice(k.length)):f[k]?"Replace":"Choose PDF"}</button>`:f[k]?"":"<span>Not added yet</span>"}</div>`).join("")}
  <div class="kg"><button type="button" id="kt-o" class="p">Open the Kit</button></div><p class="kh" style="margin-top:12px">In the Kit, press Save for offline on each laptop that may be used on the day.</p>`;
  if(a)document.getElementById(a)?.focus();
  const q=i=>document.getElementById(i);q("kt-o").onclick=go;if(!L)return;
